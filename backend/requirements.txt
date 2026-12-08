@@ -1,4 +1,4 @@
-Django>=5.1,<5.2
-djangorestframework>=3.15,<3.16
+Django>=5.2,<5.3
+djangorestframework>=3.16,<3.17
 django-cors-headers>=4.6,<5
 python-dotenv>=1.0,<2
