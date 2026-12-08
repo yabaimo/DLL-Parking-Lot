@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { SiteBrand } from '../components/SiteBrand.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { errorMessage } from '../services/api.js';
 
@@ -32,7 +33,7 @@ export default function LoginPage() {
   }
 
   return <div className="login-page">
-    <header className="login-topbar"><Link className="brand" to="/" aria-label="DLL Home"><img className="brand-logo" src="/dll-seal.svg" alt="Dalubhasaan ng Lungsod ng Lucena seal" /><span>DLL</span></Link></header>
+    <header className="login-topbar"><SiteBrand /></header>
     <main className="login-main">
       <section className="login-card auth-card" aria-labelledby="login-title">
         <div className="signup-kicker">Personnel login</div>

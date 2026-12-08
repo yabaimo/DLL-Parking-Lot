@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { SiteBrand } from './SiteBrand.jsx';
 
 const publicLinks = [
   { to: '/', label: 'Home', end: true },
@@ -36,7 +37,7 @@ export function SiteShell({ children, staff = false }) {
   }
 
   return <div className="site-shell">
-    <header className="topbar"><Link className="brand" to="/" aria-label="DLL Home"><img className="brand-logo" src="/dll-seal.svg" alt="Dalubhasaan ng Lungsod ng Lucena seal" /><span>DLL</span></Link>
+    <header className="topbar"><SiteBrand />
       {!loading && user && <div className="topbar-user">
         {staff ? <span>{user.username}</span> : <Link className="topbar-link" to="/personnel">Personnel Dashboard</Link>}
         {logoutError && <span className="topbar-error" role="alert">{logoutError}</span>}
