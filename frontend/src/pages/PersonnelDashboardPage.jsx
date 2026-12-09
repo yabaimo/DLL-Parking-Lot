@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorNotice } from '../components/Feedback.jsx';
-import { ParkingAreaDiagram, StatusBadge } from '../components/ParkingDiagram.jsx';
+import { ParkingAreaDiagram, ParkingSlotPicker, StatusBadge } from '../components/ParkingDiagram.jsx';
 import { PageHeading, SiteShell } from '../components/SiteShell.jsx';
 import { Stats, formatDate } from '../components/Stats.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -18,6 +18,7 @@ export default function PersonnelDashboardPage() {
   const area = areas.find((item) => item.area_code === areaCode) || defaultArea;
   const areaSlots = useMemo(() => slots.filter((slot) => slot.area_code === area?.area_code), [slots, area?.area_code]);
   const [selectedId, setSelectedId] = useState(null);
+  const slotEditor = useRef(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [updateError, setUpdateError] = useState('');
@@ -31,6 +32,12 @@ export default function PersonnelDashboardPage() {
   const eventAreaClosed = area?.area_type === 'event' && !area.event_enabled;
   const frontAreaClosed = Boolean(area?.temporarily_closed);
   const areaTemporarilyClosed = frontAreaClosed || eventAreaClosed;
+
+  function selectMobileSlot(slot) {
+    setSelectedId(slot.id);
+    slotEditor.current?.focus({ preventScroll: true });
+    slotEditor.current?.scrollIntoView({ block: 'start' });
+  }
 
   const fetchActiveVehicles = useCallback(async () => {
     const { data } = await api.get('/vehicle-records/?active=true');
@@ -122,15 +129,22 @@ export default function PersonnelDashboardPage() {
 
   return <SiteShell staff>
     <PageHeading title="Personnel Dashboard" subtitle="Manage live parking occupancy" action={user?.role === 'administrator' && <Link className="button primary heading-button" to="/personnel/event-settings">Event Settings</Link>} />
-    <ErrorNotice>{error || updateError}</ErrorNotice>
-    {notice && <div className="success-notice" role="status">{notice}</div>}
+    <ErrorNotice>{error}</ErrorNotice>
     <Stats summary={summary} />
     {areas.some((item) => item.area_type === 'event' && item.event_enabled) && <div className="event-mode-banner"><span className="event-banner-dot" /><span><strong>Event mode is active.</strong> Event Parking is open; Front Faculty Parking is closed to new arrivals.</span></div>}
     {areas.length > 1 && <div className="area-switcher"><label htmlFor="personnel-area">Parking area</label><select id="personnel-area" value={area?.area_code || ''} onChange={(event) => { setAreaCode(event.target.value); setSelectedId(null); }}>{areas.map((item) => <option key={item.area_code} value={item.area_code}>{item.area_name}{item.temporarily_closed ? ' (Closed during event)' : item.area_type === 'event' ? item.event_enabled ? ' (Open for event)' : ' (Closed)' : ''}</option>)}</select></div>}
     <div className="layout-grid personnel-layout-grid">
-      <section className="map-card"><ParkingAreaDiagram areaName={`${area?.area_name || 'Parking Area'}${areaTemporarilyClosed ? ' · CLOSED' : area?.area_type === 'event' && area.event_enabled ? ' · OPEN' : ''}`} slots={areaSlots} selectedId={selectedId} onSelect={(slot) => setSelectedId(slot.id)} closed={Boolean(areaTemporarilyClosed)} gridLayout={area?.area_type === 'event'} /></section>
-      <aside className="slot-details status-editor">
-        <h2>Selected Slot</h2>
+      <div className="map-card">
+        <div className="desktop-slot-view"><ParkingAreaDiagram areaName={`${area?.area_name || 'Parking Area'}${areaTemporarilyClosed ? ' · CLOSED' : area?.area_type === 'event' && area.event_enabled ? ' · OPEN' : ''}`} slots={areaSlots} selectedId={selectedId} onSelect={(slot) => setSelectedId(slot.id)} closed={Boolean(areaTemporarilyClosed)} gridLayout={area?.area_type === 'event'} /></div>
+        <div id="personnel-slots" className="mobile-slot-view" tabIndex={-1}><ParkingSlotPicker areaName={area?.area_name || 'Parking Area'} slots={areaSlots} selectedId={selectedId} onSelect={selectMobileSlot} closed={areaTemporarilyClosed} showOccupiedWhenClosed /></div>
+      </div>
+      <aside id="personnel-slot-details" className="slot-details status-editor" ref={slotEditor} tabIndex={-1} aria-labelledby="personnel-slot-title">
+        <div className="slot-editor-heading">
+          <h2 id="personnel-slot-title">Selected Slot</h2>
+          <a className="mobile-slot-view slot-back-link" href="#personnel-slots">Back to slots</a>
+        </div>
+        <ErrorNotice>{updateError}</ErrorNotice>
+        {notice && <div className="success-notice" role="status">{notice}</div>}
         {selected ? <>
           <strong className="selected-row">{selected.slot_code}</strong>
           <p className="current-status">Current status <StatusBadge status={selected.status} closed={areaTemporarilyClosed && selected.status !== 'occupied'} /></p>
@@ -138,7 +152,7 @@ export default function PersonnelDashboardPage() {
             <form className="slot-entry-form" onSubmit={recordEntry}>
               <h3>Record vehicle entry</h3>
               <label htmlFor="slot-plate">Plate number</label>
-              <input id="slot-plate" value={plate} onChange={(event) => setPlate(event.target.value.toUpperCase())} placeholder="e.g. ABC 1234" maxLength={24} required disabled={busy} />
+              <input id="slot-plate" autoCapitalize="characters" spellCheck={false} value={plate} onChange={(event) => setPlate(event.target.value.toUpperCase())} placeholder="e.g. ABC 1234" maxLength={24} required disabled={busy} />
               <label htmlFor="slot-vehicle-type">Vehicle type</label>
               <select id="slot-vehicle-type" value={vehicleType} onChange={(event) => setVehicleType(event.target.value)} disabled={busy}>
                 <option>Car</option><option>Motorcycle</option><option>Other</option>

@@ -1,26 +1,44 @@
 import { useMemo, useState } from 'react';
-import { CampusMapDiagram, StatusBadge } from '../components/ParkingDiagram.jsx';
+import { CampusMapDiagram, ParkingSlotPicker, StatusBadge } from '../components/ParkingDiagram.jsx';
 import { ErrorNotice } from '../components/Feedback.jsx';
 import { PageHeading, SiteShell } from '../components/SiteShell.jsx';
 import { formatDate } from '../components/Stats.jsx';
 import { useParkingData } from '../context/ParkingDataContext.jsx';
+
+function isAreaClosed(area) {
+  return area?.area_type === 'event' ? !area.event_enabled : Boolean(area?.temporarily_closed);
+}
 
 export default function CampusMapPage() {
   const { areas, slots, error } = useParkingData();
   const [selectedId, setSelectedId] = useState(null);
   const selected = slots.find((slot) => slot.id === selectedId);
   const selectedArea = areas.find((area) => area.area_code === selected?.area_code);
-  const selectedClosed = selectedArea?.area_type === 'event' ? !selectedArea.event_enabled : Boolean(selectedArea?.temporarily_closed);
+  const selectedClosed = isAreaClosed(selectedArea);
 
   const areasWithSlots = useMemo(() => areas.map((area) => ({
     ...area,
     slots: slots.filter((slot) => slot.area_code === area.area_code),
   })), [areas, slots]);
+  const mobileAreas = [...areasWithSlots].sort((a, b) => Number(isAreaClosed(a)) - Number(isAreaClosed(b)));
 
   return <SiteShell>
-    <PageHeading title="Campus Parking Layout" subtitle="Parking areas and live slot status · schematic, not to scale" />
+    <PageHeading title="Campus Parking Layout" subtitle={<>
+      <span className="desktop-slot-view">Parking areas and live slot status · schematic, not to scale</span>
+      <span className="mobile-slot-view">Check live parking availability by area.</span>
+    </>} />
     <ErrorNotice>{error}</ErrorNotice>
-    <div className="campus-layout-grid">
+    <div className="mobile-slot-view campus-slot-view">
+      {mobileAreas.map((area) => <div className="map-card" key={area.area_code}>
+        <ParkingSlotPicker areaName={area.area_name} slots={area.slots} selectedId={selectedId} onSelect={(slot) => setSelectedId(slot.id)} closed={isAreaClosed(area)} />
+        {area.area_code === selectedArea?.area_code && <section className="slot-information mobile-slot-information" aria-label="Slot information" aria-live="polite">
+          <strong>{selected.slot_code}</strong> <StatusBadge status={selected.status} closed={selectedClosed} />
+          <p>Last updated: {formatDate(selected.last_updated_at)}</p>
+        </section>}
+      </div>)}
+      {!areas.length && <p className="inline-state">No active parking areas are configured yet.</p>}
+    </div>
+    <div className="campus-layout-grid desktop-slot-view">
       <section className="campus-map-card"><CampusMapDiagram areas={areas} slots={slots} selectedId={selectedId} onSelect={(slot) => setSelectedId(slot.id)} /></section>
       <aside className="campus-information">
         <section className="information-block"><h2>Parking Areas</h2>

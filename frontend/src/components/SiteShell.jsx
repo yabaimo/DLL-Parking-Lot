@@ -39,13 +39,13 @@ export function SiteShell({ children, staff = false }) {
   return <div className="site-shell">
     <header className="topbar"><SiteBrand />
       {!loading && user && <div className="topbar-user">
-        {staff ? <span>{user.username}</span> : <Link className="topbar-link" to="/personnel">Personnel Dashboard</Link>}
+        {staff ? <span className="topbar-username">{user.username}</span> : <Link className="topbar-link" to="/personnel">Personnel Dashboard</Link>}
         {logoutError && <span className="topbar-error" role="alert">{logoutError}</span>}
         <button type="button" onClick={logout} disabled={loggingOut}>{loggingOut ? 'Logging out…' : 'Logout'}</button>
       </div>}
       {!loading && !user && !staff && <Link className="topbar-login" to="/login">Log in</Link>}
     </header>
-    <aside className="sidebar" aria-label={staff ? 'Personnel navigation' : 'Public navigation'}>
+    <aside className={staff && links.length === 1 ? 'sidebar sidebar-single-link' : 'sidebar'} aria-label={staff ? 'Personnel navigation' : 'Public navigation'}>
       <nav>{links.map((item) => <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>{item.label}</NavLink>)}</nav>
       {staff && <div className="sidebar-role"><span className="role-dot" />{user?.role === 'administrator' ? 'Administrator' : 'Parking Personnel'}</div>}
     </aside>

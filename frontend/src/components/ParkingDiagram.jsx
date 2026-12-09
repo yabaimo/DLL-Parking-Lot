@@ -150,3 +150,21 @@ export function StatusBadge({ status, closed = false }) {
   const key = closed ? 'closed' : (status || 'unverified');
   return <span className={`status-badge ${key}`}>{statusStyle[key]?.label || 'Unverified'}</span>;
 }
+
+export function ParkingSlotPicker({ areaName, slots, selectedId, onSelect, closed = false, showOccupiedWhenClosed = false }) {
+  const ordered = useMemo(() => sorted(slots), [slots]);
+
+  return <section className="slot-picker" aria-label={areaName}>
+    <h2>{areaName}{closed && <span className="slot-picker-state">Closed</span>}</h2>
+    {ordered.length ? <div className="slot-picker-grid">
+      {ordered.map((slot) => {
+        const slotClosed = closed && !(showOccupiedWhenClosed && slot.status === 'occupied');
+        const status = slotClosed ? 'closed' : (slot.status || 'unverified');
+        return <button key={slot.id} className={`slot-pick-button ${status}`} type="button" aria-pressed={selectedId === slot.id} onClick={() => onSelect(slot)}>
+          <strong>{slot.slot_code}</strong>
+          <StatusBadge status={status} />
+        </button>;
+      })}
+    </div> : <p className="inline-state">No active slots in this area.</p>}
+  </section>;
+}

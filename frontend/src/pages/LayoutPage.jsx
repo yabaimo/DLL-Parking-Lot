@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorNotice } from '../components/Feedback.jsx';
-import { ParkingAreaDiagram, StatusBadge } from '../components/ParkingDiagram.jsx';
+import { ParkingAreaDiagram, ParkingSlotPicker, StatusBadge } from '../components/ParkingDiagram.jsx';
 import { PageHeading, SiteShell } from '../components/SiteShell.jsx';
 import { Stats, formatDate } from '../components/Stats.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -36,7 +36,10 @@ export default function LayoutPage() {
     {areas.length > 1 && <div className="area-switcher"><label htmlFor="parking-area">Parking area</label><select id="parking-area" value={area?.area_code || ''} onChange={chooseArea}>{areas.map((item) => <option key={item.area_code} value={item.area_code}>{item.area_name}</option>)}</select></div>}
     <Stats summary={summary} />
     <div className="layout-grid">
-      <section className="map-card"><ParkingAreaDiagram areaName={area?.area_name || 'Parking Area'} slots={areaSlots} selectedId={selectedId} onSelect={(slot) => setSelectedId(slot.id)} closed={areaClosed} gridLayout={area?.area_type === 'event'} /></section>
+      <div className="map-card">
+        <div className="desktop-slot-view"><ParkingAreaDiagram areaName={area?.area_name || 'Parking Area'} slots={areaSlots} selectedId={selectedId} onSelect={(slot) => setSelectedId(slot.id)} closed={areaClosed} gridLayout={area?.area_type === 'event'} /></div>
+        <div className="mobile-slot-view"><ParkingSlotPicker areaName={area?.area_name || 'Parking Area'} slots={areaSlots} selectedId={selectedId} onSelect={(slot) => setSelectedId(slot.id)} closed={areaClosed} showOccupiedWhenClosed /></div>
+      </div>
       <aside className="slot-details">
         <h2>Slot Details</h2>
         {selected ? <>
